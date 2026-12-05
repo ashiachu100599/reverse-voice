@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -21,6 +24,7 @@ jobs:
           channel: stable
           cache: true
 
+      # Generate the Android platform folder (lib/ and pubspec.yaml are kept as-is)
       - name: Create Android project files
         run: |
           if [ ! -d android ]; then
@@ -41,7 +45,12 @@ jobs:
       - run: flutter pub get
       - run: flutter build apk --release
 
-      - uses: actions/upload-artifact@v4
+      - name: Rename APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk ReverseVoice.apk
+
+      # Publish the APK on the Releases page so the phone can download it directly (no zip)
+      - uses: softprops/action-gh-release@v2
         with:
-          name: reverse-voice-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          tag_name: build-${{ github.run_number }}
+          name: Reverse Voice build ${{ github.run_number }}
+          files: ReverseVoice.apk
